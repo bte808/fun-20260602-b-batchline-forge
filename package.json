@@ -1,0 +1,23 @@
+{
+  "name": "fun-20260602-b-batchline-forge",
+  "version": "0.1.0",
+  "description": "Local-first template batch composer for turning rows into ready-to-copy text.",
+  "type": "module",
+  "private": false,
+  "scripts": {
+    "test": "node tests/core.test.mjs && npm run check",
+    "check": "node scripts/check.mjs",
+    "verify:browser": "node scripts/verify-browser.mjs",
+    "validate": "npm test && npm run verify:browser",
+    "serve": "python3 -m http.server 5192"
+  },
+  "keywords": [
+    "template",
+    "batch-generator",
+    "local-first",
+    "productivity",
+    "static-site",
+    "text-tools"
+  ],
+  "license": "MIT"
+}

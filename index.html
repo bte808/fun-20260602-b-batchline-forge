@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Batchline Forge</title>
+    <meta
+      name="description"
+      content="Local-first template batch composer for turning pasted rows into ready-to-copy text."
+    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="app-header">
+        <div>
+          <p class="eyebrow">Local-first batch text</p>
+          <h1>Batchline Forge</h1>
+        </div>
+        <div class="status-pill" id="status" data-testid="status">Ready</div>
+      </header>
+
+      <section class="toolbar" aria-label="Actions">
+        <button id="generate-button" class="primary-button" type="button" data-testid="generate-button">
+          Generate
+        </button>
+        <button id="copy-all-button" class="secondary-button" type="button" data-testid="copy-all-button">
+          Copy all
+        </button>
+        <button id="download-text-button" class="secondary-button" type="button">Download TXT</button>
+        <button id="download-csv-button" class="secondary-button" type="button">Download CSV</button>
+        <button id="reset-button" class="ghost-button" type="button">Reset</button>
+      </section>
+
+      <section class="workspace">
+        <div class="input-pane">
+          <label class="field-label" for="table-input">Rows</label>
+          <textarea id="table-input" data-testid="table-input" spellcheck="false"></textarea>
+
+          <div class="template-head">
+            <label class="field-label" for="template-input">Template</label>
+            <div id="starter-list" class="starter-list" aria-label="Starter templates"></div>
+          </div>
+          <textarea id="template-input" data-testid="template-input" spellcheck="false"></textarea>
+
+          <label class="field-label" for="separator-select">Separator</label>
+          <select id="separator-select" data-testid="separator-select">
+            <option value="dash">Dashed block</option>
+            <option value="blank">Blank line</option>
+            <option value="compact">Compact line</option>
+          </select>
+        </div>
+
+        <aside class="summary-pane" aria-label="Batch summary">
+          <div class="stat-grid">
+            <div class="stat-tile">
+              <span>Rows</span>
+              <strong id="row-count" data-testid="row-count">0</strong>
+            </div>
+            <div class="stat-tile">
+              <span>Fields</span>
+              <strong id="field-count">0</strong>
+            </div>
+            <div class="stat-tile">
+              <span>Tokens</span>
+              <strong id="placeholder-count" data-testid="placeholder-count">0</strong>
+            </div>
+            <div class="stat-tile alert">
+              <span>Missing</span>
+              <strong id="missing-count" data-testid="missing-count">0</strong>
+            </div>
+            <div class="stat-tile wide">
+              <span>Fit score</span>
+              <strong id="quality-score" data-testid="quality-score">0/100</strong>
+            </div>
+          </div>
+
+          <dl class="field-match">
+            <dt>Used</dt>
+            <dd id="used-fields" data-testid="used-fields">none</dd>
+            <dt>Unused</dt>
+            <dd id="unused-fields">none</dd>
+          </dl>
+
+          <ul id="warning-list" class="warning-list" data-testid="warning-list"></ul>
+        </aside>
+
+        <section class="output-pane" aria-label="Generated output">
+          <div class="section-title">
+            <h2>Output</h2>
+          </div>
+          <ul id="output-list" class="output-list" data-testid="output-list"></ul>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>
