@@ -31,6 +31,7 @@ export const starterTemplates = [
 ];
 
 const helperKeys = new Set(["index", "row", "today", "now"]);
+const separatorValues = new Set(["dash", "blank", "compact"]);
 
 export function detectDelimiter(lines) {
   const candidates = [
@@ -244,6 +245,27 @@ export function scoreBatch(result) {
   const cleanScore = result.missingTotal === 0 ? 25 : Math.max(0, 25 - result.missingTotal * 4);
   const warningScore = result.warnings.length === 0 ? 10 : Math.max(0, 10 - result.warnings.length * 3);
   return Math.max(0, Math.min(100, itemScore + placeholderScore + cleanScore + warningScore));
+}
+
+export function buildTemplatePresetUrl(currentUrl, template, separator = "dash") {
+  const url = new URL(currentUrl);
+  url.searchParams.set("template", String(template || ""));
+  if (separatorValues.has(separator) && separator !== "dash") {
+    url.searchParams.set("separator", separator);
+  } else {
+    url.searchParams.delete("separator");
+  }
+  return url.toString();
+}
+
+export function readTemplatePreset(currentUrl) {
+  const url = new URL(currentUrl, "https://example.invalid/");
+  if (!url.searchParams.has("template")) return null;
+  const separator = url.searchParams.get("separator");
+  return {
+    template: url.searchParams.get("template") || "",
+    separator: separatorValues.has(separator) ? separator : "dash"
+  };
 }
 
 function normalizeHeaders(headers) {

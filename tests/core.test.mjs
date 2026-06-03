@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import {
+  buildTemplatePresetUrl,
   buildMarkdownDigest,
   composeBatch,
   exportItemsCsv,
   extractPlaceholders,
   parseRows,
   renderTemplate,
+  readTemplatePreset,
   sampleTable,
   splitDelimitedLine,
   starterTemplates
@@ -55,5 +57,22 @@ assert.equal(markdown.includes("### Item 1"), true);
 const csv = exportItemsCsv(result.items);
 assert.equal(csv.startsWith("id,missing_count,text"), true);
 assert.equal(csv.includes('"Hi Mina'), true);
+
+const presetUrl = buildTemplatePresetUrl(
+  "https://example.test/fun/?utm=keep",
+  "Ship {{task}} for {{name}}",
+  "compact"
+);
+assert.equal(presetUrl.includes("utm=keep"), true);
+assert.equal(presetUrl.includes("template="), true);
+assert.deepEqual(readTemplatePreset(presetUrl), {
+  template: "Ship {{task}} for {{name}}",
+  separator: "compact"
+});
+assert.equal(readTemplatePreset("https://example.test/fun/"), null);
+assert.deepEqual(readTemplatePreset("https://example.test/fun/?template=Hi&separator=wide"), {
+  template: "Hi",
+  separator: "dash"
+});
 
 console.log(`core ok: ${result.items.length} items, ${result.placeholders.length} placeholders`);

@@ -17,7 +17,8 @@
     "local-first",
     "productivity",
     "static-site",
-    "text-tools"
+    "text-tools",
+    "template-sharing"
   ],
   "license": "MIT"
 }

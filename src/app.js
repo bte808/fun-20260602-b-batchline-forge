@@ -1,6 +1,8 @@
 import {
+  buildTemplatePresetUrl,
   composeBatch,
   exportItemsCsv,
+  readTemplatePreset,
   sampleTable,
   scoreBatch,
   starterTemplates
@@ -14,6 +16,7 @@ const elements = {
   generate: document.querySelector("#generate-button"),
   reset: document.querySelector("#reset-button"),
   copyAll: document.querySelector("#copy-all-button"),
+  templateLink: document.querySelector("#template-link-button"),
   downloadText: document.querySelector("#download-text-button"),
   downloadCsv: document.querySelector("#download-csv-button"),
   starterList: document.querySelector("#starter-list"),
@@ -36,13 +39,15 @@ init();
 function init() {
   renderStarterButtons();
   const saved = readSavedState();
+  const preset = readTemplatePreset(window.location.href);
   elements.table.value = saved.table || sampleTable;
-  elements.template.value = saved.template || starterTemplates[0].template;
-  elements.separator.value = saved.separator || "dash";
+  elements.template.value = preset?.template || saved.template || starterTemplates[0].template;
+  elements.separator.value = preset?.separator || saved.separator || "dash";
 
   elements.generate.addEventListener("click", render);
   elements.reset.addEventListener("click", resetSample);
   elements.copyAll.addEventListener("click", copyAll);
+  elements.templateLink.addEventListener("click", copyTemplateLink);
   elements.downloadText.addEventListener("click", () => downloadFile("batchline-output.txt", currentResult.copyText));
   elements.downloadCsv.addEventListener("click", () =>
     downloadFile("batchline-output.csv", exportItemsCsv(currentResult.items))
@@ -96,6 +101,7 @@ function renderStats(result) {
         ? `${result.missingTotal} missing value(s)`
         : `Ready: ${result.items.length} item(s)`;
   elements.copyAll.disabled = result.items.length === 0;
+  elements.templateLink.disabled = elements.template.value.trim().length === 0;
   elements.downloadText.disabled = result.items.length === 0;
   elements.downloadCsv.disabled = result.items.length === 0;
 }
@@ -160,18 +166,32 @@ async function copyAll() {
   await copyText(currentResult.copyText, elements.copyAll);
 }
 
+async function copyTemplateLink() {
+  const link = buildTemplatePresetUrl(window.location.href, elements.template.value, elements.separator.value);
+  await copyText(link, elements.templateLink);
+}
+
 async function copyText(text, button) {
   const original = button.textContent;
   try {
-    await navigator.clipboard.writeText(text);
-    button.textContent = "Copied";
+    await writeClipboard(text);
   } catch {
     fallbackCopy(text);
-    button.textContent = "Copied";
   }
+  button.textContent = "Copied";
   window.setTimeout(() => {
     button.textContent = original;
   }, 1200);
+}
+
+function writeClipboard(text) {
+  if (!navigator.clipboard?.writeText) return Promise.reject(new Error("Clipboard API unavailable"));
+  return Promise.race([
+    navigator.clipboard.writeText(text),
+    new Promise((_, reject) => {
+      window.setTimeout(() => reject(new Error("Clipboard write timed out")), 250);
+    })
+  ]);
 }
 
 function fallbackCopy(text) {

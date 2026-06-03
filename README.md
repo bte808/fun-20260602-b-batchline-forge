@@ -13,6 +13,7 @@ Core flow:
 1. Paste rows.
 2. Pick or write a template.
 3. Copy or download the generated batch.
+4. Copy a template-only link when you want to share the format without sharing row data.
 
 ## Why it is useful
 
@@ -24,6 +25,7 @@ Repeated tiny text jobs waste attention: follow-up notes, issue summaries, promp
 - Local-first and dependency-free, so it is easy to fork, audit, host, or embed.
 - Useful starter templates cover follow-ups, issue notes, prompt packs, and standup bullets.
 - Handles quoted CSV cells, line lists, missing fields, copy-all, per-item copy, TXT export, and CSV export.
+- Shares template presets through URL parameters while leaving private pasted rows local.
 - Small enough for contributors to add new templates or export formats quickly.
 
 ## Inspiration
@@ -72,6 +74,10 @@ Helper placeholders:
 - `{{today}}` for the current date.
 - `{{now}}` for the current date and time.
 
+## Share a template safely
+
+Use `Copy template link` to share the current template and separator as URL parameters. The pasted rows stay in the browser draft only, so the link can demonstrate a reusable format without exposing names, issues, or private task data.
+
 ## Implemented features
 
 - CSV, TSV, pipe, semicolon, and plain-line input detection.
@@ -81,6 +87,7 @@ Helper placeholders:
 - Used and unused field summary.
 - Fit score for quick sanity checking.
 - Starter templates for common practical workflows.
+- Template-only share links with separator presets.
 - Copy-all, per-item copy, TXT download, and CSV download.
 - Draft persistence in localStorage.
 - Responsive desktop and mobile layout.
@@ -92,6 +99,7 @@ Helper placeholders:
 - GitHub Pages-ready static site.
 - Browser verification script checks desktop and 390x844 mobile.
 - README includes screenshots, example rows, example template, and validation steps.
+- Template links are row-data-safe by design.
 
 ## Verification
 
@@ -107,5 +115,4 @@ Expected result: core tests pass, static checks pass, browser verification repor
 
 - Add saved template collections.
 - Add Markdown table export.
-- Add URL query presets for sharing a template without sharing private row data.
 - Add lightweight import presets for common issue, outreach, and support workflows.

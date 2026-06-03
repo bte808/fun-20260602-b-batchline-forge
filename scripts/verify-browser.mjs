@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -80,21 +80,44 @@ async function launchChrome() {
   ];
 
   chrome = spawn(chromePath, args, { stdio: ["ignore", "ignore", "pipe"] });
+  const stderrChunks = [];
+  let stderrEndpoint;
   chrome.on("exit", (code) => {
     if (code !== 0 && code !== null) console.error(`Chrome exited with code ${code}`);
   });
 
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("Timed out waiting for Chrome DevTools")), 10000);
-    chrome.stderr.on("data", (chunk) => {
-      const match = String(chunk).match(/DevTools listening on (ws:\/\/[^\s]+)/);
-      if (match) {
-        clearTimeout(timeout);
-        resolve(match[1]);
-      }
-    });
-    chrome.on("error", reject);
+  chrome.stderr.on("data", (chunk) => {
+    const text = String(chunk);
+    stderrChunks.push(text);
+    const match = text.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+    if (match) stderrEndpoint = match[1];
   });
+
+  return waitForDevToolsEndpoint(() => stderrEndpoint, stderrChunks);
+}
+
+async function waitForDevToolsEndpoint(readStderrEndpoint, stderrChunks) {
+  const activePortFile = join(userDataDir, "DevToolsActivePort");
+  const deadline = Date.now() + 15000;
+
+  while (Date.now() < deadline) {
+    const stderrEndpoint = readStderrEndpoint();
+    if (stderrEndpoint) return stderrEndpoint;
+
+    try {
+      const [port, browserPath] = (await readFile(activePortFile, "utf8")).trim().split(/\r?\n/);
+      if (port && browserPath) return `ws://127.0.0.1:${port}${browserPath}`;
+    } catch {
+      // Chrome writes DevToolsActivePort only after remote debugging is ready.
+    }
+
+    if (chrome.exitCode !== null) {
+      throw new Error(`Chrome exited before DevTools was ready: ${stderrChunks.join("").trim()}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 120));
+  }
+
+  throw new Error(`Timed out waiting for Chrome DevTools: ${stderrChunks.join("").trim()}`);
 }
 
 function connectCdp(wsUrl) {
@@ -179,7 +202,7 @@ async function runViewportCheck(cdp, viewport) {
   const details = await evaluate(
     cdp,
     sessionId,
-    `(() => {
+    `(async () => {
       const byTest = (id) => document.querySelector('[data-testid="' + id + '"]');
       byTest('table-input').value = [
         'name,role,task,deadline,channel',
@@ -190,8 +213,12 @@ async function runViewportCheck(cdp, viewport) {
       byTest('template-input').value = 'Hi {{name}}, please {{task}} by {{deadline}} via {{channel}}. Owner role: {{role}}.';
       byTest('template-input').dispatchEvent(new Event('input', { bubbles: true }));
       byTest('generate-button').click();
+      const templateLink = byTest('template-link-button');
+      templateLink.click();
+      await new Promise((resolve) => setTimeout(resolve, 360));
       const output = byTest('output-list').textContent;
       const copyRect = byTest('copy-all-button').getBoundingClientRect();
+      const linkRect = templateLink.getBoundingClientRect();
       return {
         title: document.title,
         items: Number(byTest('row-count').textContent),
@@ -202,7 +229,9 @@ async function runViewportCheck(cdp, viewport) {
         usedHasChannel: byTest('used-fields').textContent.includes('channel'),
         status: byTest('status').textContent,
         overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
-        copyVisible: copyRect.top >= 0 && copyRect.top < window.innerHeight
+        copyVisible: copyRect.top >= 0 && copyRect.top < window.innerHeight,
+        templateLinkVisible: linkRect.top >= 0 && linkRect.top < window.innerHeight,
+        templateLinkCopied: templateLink.textContent.includes('Copied')
       };
     })()`
   );
@@ -232,7 +261,9 @@ async function runViewportCheck(cdp, viewport) {
       details.usedHasChannel &&
       details.status.includes("Ready") &&
       details.overflow === 0 &&
-      details.copyVisible
+      details.copyVisible &&
+      details.templateLinkVisible &&
+      details.templateLinkCopied
   };
 }
 
